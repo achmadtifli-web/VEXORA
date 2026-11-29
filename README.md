@@ -1,158 +1,197 @@
-# LIMMS (VEXORA) — Laboratory Inventory and Maintenance Management System
+# LIMMS 🔬📦
 
-**LIMMS** (*Laboratory Inventory and Maintenance Management System*) adalah aplikasi web pengelolaan inventaris, peminjaman/booking, pengembalian, pemeliharaan berkala, pelaporan kerusakan, dan pelaporan operasional aset laboratorium perguruan tinggi (**Sistem Informasi, Universitas Hasanuddin · 2026**).
+**Laboratory Inventory and Maintenance Management System**  
+*Tugas Mata Kuliah Rekayasa Perangkat Lunak (RPL) — Universitas Hasanuddin*
 
-Sistem ini dirancang agar pencatatan aset fisik laboratorium tetap konsisten, terlacak dari awal pengajuan hingga pengembalian, terhindar dari jadwal peminjaman yang bentrok, serta memudahkan laboran dan administrator memantau kondisi perangkat secara real-time.
-
----
-
-## Fitur Utama
-
-### 1. Landing Page & Autentikasi
-- **Halaman Publik (`/`)**: Menampilkan statistik langsung dari database (total aset tercatat, aset sedang dipinjam, laporan kerusakan terbuka, jadwal pemeliharaan pekan ini), daftar kategori, panel modul interaktif, penjelasan peran, dan panduan singkat alur demo.
-- **Autentikasi Sesi (`/masuk`, `/daftar`)**: Login menggunakan email & kata sandi ter-hash (`bcrypt`) dengan cookie sesi ter-sign (`HMAC-SHA256`, `HttpOnly`), serta halaman daftar akun publik (otomatis berperan `Peminjam`).
-- **Profil Akun (`/profil`)**: Semua peran dapat memperbarui nama lengkap dan mengubah kata sandi akun masing-masing.
-
-### 2. Dashboard Berbasis Peran (`/dashboard`)
-- **Dashboard Staf (Administrator & Laboran)**: Ringkasan total aset, unit tersedia, sedang dipinjam, peminjaman terlambat, grafik distribusi kondisi aset & aset per kategori, daftar peminjaman aktif/menunggu, kotak **Perlu tindakan**, dan jadwal pemeliharaan 7 hari ke depan.
-- **Dashboard Peminjam**: Ringkasan jumlah peminjaman aktif, pengajuan menunggu persetujuan, notifikasi belum dibaca, serta daftar peminjaman dan notifikasi terbaru milik pengguna.
-
-### 3. Inventaris Aset & Data Referensi (`/aset`, `/referensi`)
-- **Daftar & Pencarian Aset (`/aset`)**: Pencarian kode/nama aset, filter kategori, lokasi, kondisi, dan status operasional, pagination, serta tampilan responsif (tabel desktop dan kartu mobile).
-- **Registrasi, Ubah & Detail Aset (`/aset/baru`, `/aset/[id]`, `/aset/[id]/ubah`)**: Kode aset unik, foto kondisi aset (JPG/PNG/WebP maks 5 MB), riwayat peminjaman, jadwal pemeliharaan, laporan kerusakan terkait, tombol tindakan cepat, serta aksi **Nonaktifkan/Aktifkan** dan **Hapus aset** (dengan proteksi otomatis apabila aset sudah memiliki riwayat transaksi).
-- **Kategori & Lokasi (`/referensi`)**: Pengelolaan data referensi pengelompokan dan lokasi ruangan aset, lengkap dengan jumlah aset terkait dan proteksi hapus bila masih digunakan.
-
-### 4. Booking & Peminjaman Multi-Aset (`/peminjaman`, `/peminjaman/baru`, `/peminjaman/[id]`)
-- **Booking dengan Cek Bentrok Tanggal**: Pengguna memilih rentang tanggal (`loan_date` – `expected_return_date`) terlebih dahulu; sistem menandai jadwal yang bentrok dan mencegah pemesanan tumpang tindih baik di sisi UI maupun transaksi database (`FOR UPDATE`).
-- **Alur Status Terstruktur**: Stepper visual dari `Menunggu` → `Disetujui` → `Dipinjam` → `Selesai` (termasuk status `Ditolak`, `Dibatalkan`, dan deteksi otomatis `Terlambat`).
-- **Catat Pinjam Langsung & Pencarian**: Staf dapat mencatat peminjaman langsung diserahkan (*direct borrow*) atas nama peminjam, serta mencari transaksi berdasarkan kode pinjam, nama peminjam, atau keperluan.
-
-### 5. Pengembalian Per Item (`/pengembalian`)
-- **Pengembalian Per Unit Aset**: Laboran/administrator mencatat pengembalian tiap item beserta kondisi setelah kembali (`Baik`, `Perlu perhatian`, `Rusak`), catatan kelengkapan, dan **foto bukti kondisi pengembalian**.
-- **Sinkronisasi Otomatis**: Jika aset kembali dengan kondisi `Rusak`, status aset otomatis berubah ke `Pemeliharaan` disertai pintasan untuk membuat laporan kerusakan; transaksi peminjaman otomatis ditandai `Selesai` saat seluruh item telah dikembalikan.
-
-### 6. Pemeliharaan & Pelaporan Kerusakan (`/pemeliharaan`, `/kerusakan`)
-- **Jadwal Pemeliharaan (`/pemeliharaan`)**: Tampilan **Daftar** dan **Kalender** bulanan (lengkap dengan navigasi antarbulan), penugasan penanggung jawab, pilihan pengingat (Hari H, H-1, H-3), dan transisi status (`Terjadwal` → `Berlangsung` → `Selesai` / `Dibatalkan`) yang menyinkronkan status aset.
-- **Pelaporan Kerusakan (`/kerusakan`)**: Semua peran dapat melaporkan kerusakan peralatan lengkap dengan **foto bukti kerusakan**; tersedia pencarian, filter status laporan, dan panel tindak lanjut staf untuk memperbarui status penanganan sekaligus kondisi fisik aset.
-
-### 7. Notifikasi In-App Otomatis (`/notifikasi`)
-- Pemberitahuan otomatis tercatat di database untuk:
-  - Pengajuan peminjaman baru (ke Administrator & Laboran).
-  - Persetujuan, penolakan, penyerahan, dan pembatalan peminjaman (ke Peminjam / Staf).
-  - Pengembalian aset beserta kondisi akhirnya (ke Peminjam).
-  - Pengingat otomatis jatuh tempo pengembalian hari ini & peminjaman terlambat (ke Peminjam & Staf).
-  - Laporan kerusakan baru (ke Staf) dan pembaruan status penanganan kerusakan (ke Pelapor).
-  - Penjadwalan pemeliharaan berkala (ke Penanggung Jawab).
-- Dilengkapi filter semua/belum dibaca, badge jumlah belum dibaca di sidebar, serta tautan langsung menuju transaksi/laporan/jadwal terkait.
-
-### 8. Laporan Operasional (`/laporan`)
-- Empat tab laporan: **Inventaris**, **Pemeliharaan**, **Kerusakan**, dan **Peminjaman**.
-- Mendukung **filter rentang tanggal**, **kategori aset**, dan **status** yang diterapkan pada ringkasan statistik, tabel pratinjau, mode **Cetak / PDF**, dan **Ekspor CSV**.
-
-### 9. Manajemen Pengguna (`/pengguna`) — Khusus Administrator
-- Tambah akun baru, pencarian nama/email, filter peran dan status akun, ubah peran, aktif/nonaktifkan akun (tanpa menghapus riwayat transaksi), serta fitur **Reset kata sandi** oleh administrator.
+LIMMS adalah sistem informasi manajemen inventaris dan pemeliharaan peralatan laboratorium berbasis web. Aplikasi ini mengintegrasikan registrasi aset, kategorisasi & pelacakan lokasi, alur peminjaman dan pengembalian per item berbasis transaksi database, penjadwalan pemeliharaan berkala, pelaporan kerusakan, notifikasi jadwal, serta dashboard dan laporan aset dalam satu sistem terpadu.
 
 ---
 
-## Peran Pengguna & Hak Akses
+## 📑 Daftar Isi
 
-| Modul / Aksi | Administrator | Laboran | Peminjam |
-| :--- | :---: | :---: | :---: |
-| Dashboard ringkasan | Penuh | Penuh | Pribadi |
-| Lihat daftar & detail aset | Ya | Ya | Ya |
-| Tambah, ubah, nonaktifkan, hapus aset | Ya | Ya | — |
-| Kelola Kategori & Lokasi | Ya | Ya | — |
-| Ajukan / booking peminjaman | Ya | Ya | Ya |
-| Setujui, tolak, serahkan & catat pengembalian | Ya | Ya | — |
-| Kelola jadwal pemeliharaan | Ya | Ya | — |
-| Buat laporan kerusakan (dengan foto) | Ya | Ya | Ya |
-| Tindak lanjuti laporan kerusakan | Ya | Ya | — |
-| Lihat notifikasi & ubah profil | Ya | Ya | Ya |
-| Laporan operasional, cetak PDF & ekspor CSV | Ya | Ya | — |
-| Kelola pengguna & reset kata sandi | Ya | — | — |
+- [👥 Tim Pengembang](#-tim-pengembang)
+- [✨ Core Features & Technical Implementation](#-core-features--technical-implementation)
+- [📐 System Architecture](#-system-architecture)
+- [🗄️ Database Schema](#%EF%B8%8F-database-schema)
+- [📂 Struktur Direktori](#-struktur-direktori)
+- [🌐 REST API Endpoints](#-rest-api-endpoints)
+- [🚀 Panduan Instalasi Lokal](#-panduan-instalasi-lokal)
+- [🧪 Testing & Deployment](#-testing--deployment)
 
 ---
 
-## Teknologi yang Digunakan
+## 👥 Tim Pengembang
 
-- **Framework**: Next.js 16 (App Router & Turbopack)
-- **UI Library**: React 19, Tailwind CSS v4, Lucide React
-- **Database**: PostgreSQL dengan driver `pg` (SQL terstruktur & transaksi eksplisit tanpa ORM)
-- **Keamanan**: `bcryptjs` (hashing kata sandi) dan cookie sesi `HMAC-SHA256`
+Proyek ini dirancang dan dikembangkan untuk mata kuliah **Rekayasa Perangkat Lunak (RPL)** oleh:
+
+| Nama | NIM |
+| :--- | :--- |
+| **Achmad Tifli** | `H071251075` |
+| **Afdhol As Syamardi** | `H071251049` |
+| **Muh. Alif Syamsir** | `H071251047` |
+| **Muhammad Rayyan Izdihar** | `H071251089` |
 
 ---
 
-## Struktur Proyek Ringkas
+## ✨ Core Features & Technical Implementation
+
+### 1. 📦 Manajemen Inventaris, Kategori & Lokasi Aset
+- **Registrasi & Pelacakan Aset**: Pencatatan aset laboratorium lengkap dengan kode aset unik, kategori, lokasi ruangan, tanggal perolehan, dan kondisi fisik (`good`, `needs_attention`, `damaged`).
+- **Live Search & Filter**: Pencarian real-time berdasarkan kode atau nama aset (dengan debounce) serta filter kategori, lokasi, kondisi, dan status ketersediaan.
+- **Referensi Terpusat**: Pengelolaan data kategori dan lokasi ruangan oleh Administrator/Laboran.
+
+### 2. 🔄 Peminjaman & Pengembalian Berbasis Transaksi
+- **Peminjaman Multi-Aset**: Peminjam dapat mengajukan peminjaman beberapa aset sekaligus dalam satu transaksi dengan validasi tanggal pinjam dan rencana kembali.
+- **Transisi Status & Penguncian**: Laboran/Administrator dapat menyetujui (`approve`), menolak (`reject`), atau menyerahkan (`handover`) aset, sementara Peminjam dapat membatalkan (`cancel`) pengajuannya. Aset yang sedang dipinjam terkunci sehingga tidak dapat dipinjam ganda.
+- **Pengembalian Per Item**: Pencatatan pengembalian dilakukan per item oleh Laboran/Administrator beserta pemeriksaan kondisi aset setelah kembali, yang otomatis memperbarui status aset.
+
+### 3. 🛠️ Penjadwalan Pemeliharaan, Kerusakan & Notifikasi
+- **Jadwal Pemeliharaan**: Penjadwalan perawatan rutin aset beserta pemantauan status pelaksanaan.
+- **Pelaporan Kerusakan**: Pelaporan kendala/kerusakan peralatan oleh pengguna dan pemantauan status penanganannya hingga selesai.
+- **Notifikasi Jadwal**: Pengingat jadwal pemeliharaan in-app yang terhubung ke jadwal valid di database.
+
+### 4. 📊 Dashboard, Laporan & Manajemen Peran
+- **Dashboard Real-Time**: Ringkasan jumlah total aset, aset tersedia, sedang dipinjam, peminjaman terlambat, serta grafik kondisi dan kategori aset.
+- **Laporan Aset**: Rekapitulasi inventaris, peminjaman, pemeliharaan, dan kerusakan yang siap diekspor/dicetak.
+- **Autentikasi & RBAC**: Sistem login, registrasi akun publik (`/daftar` sebagai `peminjam`), halaman **Profil** untuk semua peran, serta manajemen pengguna khusus `administrator` menggunakan password hashing `bcryptjs` dan cookie sesi HTTP-only.
+
+---
+
+## 📐 System Architecture
+
+Aplikasi dibangun menggunakan arsitektur **Fullstack Monolith** berbasis **Next.js 16 (App Router & Turbopack)** dengan **React 19**, **Tailwind CSS v4**, dan **PostgreSQL** (`pg` connection pool + transaksi SQL eksplisit melalui `withTransaction`):
+
+- **Server Components**: Merender halaman secara dinamis (`force-dynamic`), membaca sesi pengguna dari cookie, dan melakukan query langsung ke PostgreSQL.
+- **Client Components**: Menangani interaktivitas form, live search, modal/drawer, dan notifikasi toast.
+- **Route Handlers (`/api/*`)**: Menyediakan REST API dengan validasi peran (`requireApiUser`) dan respons JSON terstruktur.
+
+---
+
+## 🗄️ Database Schema
+
+Skema basis data PostgreSQL didefinisikan pada `db/schema.sql` dengan 10 tabel utama yang saling berelasi:
+
+- `users` — Data pengguna, kredensial (`password_hash`), peran (`administrator`, `laboran`, `peminjam`), dan status aktif.
+- `categories` — Referensi kategori peralatan laboratorium.
+- `locations` — Referensi lokasi/ruangan laboratorium.
+- `assets` — Data inventaris aset, kode unik, kondisi fisik, dan status ketersediaan.
+- `loans` — Header transaksi peminjaman, peminjam, tanggal pinjam, rencana kembali, dan status persetujuan.
+- `loan_items` — Detail item aset pada setiap transaksi peminjaman.
+- `return_records` — Catatan pengembalian per item beserta kondisi aset setelah kembali.
+- `maintenance_schedules` — Jadwal pemeliharaan berkala untuk masing-masing aset.
+- `damage_reports` — Laporan kerusakan peralatan dan status penanganannya.
+- `notifications` — Notifikasi jadwal pemeliharaan dan aktivitas sistem untuk pengguna.
+
+---
+
+## 📂 Struktur Direktori
 
 ```text
+VEXORA/
 ├── db/
-│   ├── schema.sql          # Skema tabel, constraint, indeks, dan migrasi kolom
-│   └── seed.mjs            # Script inisialisasi skema & data contoh sintetis
-├── public/images/          # Gambar statis landing page & halaman masuk/daftar
+│   ├── schema.sql                # Skema tabel PostgreSQL
+│   ├── seed.js / seed.mjs        # Data contoh awal (user, kategori, lokasi, aset)
+├── public/
+│   └── images/                   # Aset gambar statis
 ├── src/
 │   ├── app/
-│   │   ├── (publik)/       # Landing page (/), masuk (/masuk), daftar (/daftar)
-│   │   ├── (aplikasi)/     # Halaman aplikasi terautentikasi
-│   │   └── api/            # REST API routes (assets, loans, returns, maintenance, damage-reports, notifications, uploads, users, auth)
+│   │   ├── (aplikasi)/           # Halaman terproteksi dengan sidebar (AppShell)
+│   │   │   ├── aset/             # Daftar, detail, tambah, dan ubah aset
+│   │   │   ├── dashboard/        # Dashboard ringkasan inventaris
+│   │   │   ├── kerusakan/        # Pelaporan kerusakan
+│   │   │   ├── laporan/          # Laporan aset & ekspor
+│   │   │   ├── notifikasi/       # Pusat notifikasi
+│   │   │   ├── pemeliharaan/     # Penjadwalan pemeliharaan
+│   │   │   ├── peminjaman/       # Daftar, pengajuan, dan detail peminjaman
+│   │   │   ├── pengembalian/     # Pencatatan pengembalian per item
+│   │   │   ├── pengguna/         # Manajemen pengguna (Administrator)
+│   │   │   ├── profil/           # Pengaturan profil & kata sandi (semua peran)
+│   │   │   └── referensi/        # Manajemen kategori & lokasi
+│   │   ├── (publik)/             # Halaman publik (Landing, Masuk, Daftar)
+│   │   └── api/                  # REST API Route Handlers
 │   ├── components/
-│   │   ├── app/            # Komponen fitur aplikasi (form, tabel, filter, aksi)
-│   │   ├── landing/        # Komponen landing page
-│   │   └── ui/             # Primitif UI (Button, Card, Drawer, Modal, Combobox, ImageUpload, dll.)
-│   └── lib/                # Koneksi DB & auto-migrasi, autentikasi, helper format, status, notifikasi
-└── uploads/                # Direktori penyimpanan lokal foto upload (diabaikan git)
+│   │   ├── app/                  # Komponen fitur aplikasi (AppShell, Forms, Clients)
+│   │   ├── landing/              # Komponen & data statis landing page
+│   │   └── ui/                   # Komponen UI dasar (Button, Input, Badge, Card, dll)
+│   └── lib/                      # Utilitas auth, koneksi DB, format, dan status
+├── .env.example                  # Contoh konfigurasi environment
+└── package.json
 ```
 
 ---
 
-## Cara Menjalankan Secara Lokal
+## 🌐 REST API Endpoints
 
-### Prasyarat
-- Node.js 20+
-- PostgreSQL 14+
+Semua endpoint di bawah `/api/*` (kecuali `/api/auth/login` dan `/api/auth/register`) dilindungi oleh cookie sesi terautentikasi:
 
-### Langkah Instalasi
-
-1. **Instal dependensi**
-   ```bash
-   npm install
-   ```
-
-2. **Konfigurasi variabel lingkungan**
-   Buat file `.env.local` di root proyek:
-   ```env
-   DATABASE_URL=postgresql://postgres:password_anda@localhost:5432/limms
-   AUTH_SECRET=ganti-dengan-secret-acak-yang-aman
-   ```
-
-3. **Buat database PostgreSQL dan jalankan skema + seed data**
-   ```bash
-   createdb limms
-   node db/seed.mjs
-   ```
-   *(Script `db/seed.mjs` otomatis menerapkan `db/schema.sql` dan mengisi data awal jika tabel `users` masih kosong.)*
-
-4. **Jalankan server pengembangan**
-   ```bash
-   npm run dev
-   ```
-   Buka [http://localhost:3000](http://localhost:3000) di browser.
-
-5. **Perintah lainnya**
-   ```bash
-   npm run lint    # Menjalankan ESLint
-   npm run build   # Build produksi Next.js
-   npm run start   # Menjalankan hasil build produksi
-   ```
+| Endpoint | Method | Deskripsi |
+| :--- | :--- | :--- |
+| `/api/auth/login` | `POST` | Autentikasi pengguna dan pembuatan cookie sesi |
+| `/api/auth/register` | `POST` | Registrasi akun baru publik (peran `peminjam`) |
+| `/api/auth/logout` | `POST` | Menghapus cookie sesi pengguna |
+| `/api/auth/me` | `GET` | Mengambil data pengguna yang sedang login |
+| `/api/profile` | `PATCH` | Memperbarui nama dan kata sandi akun sendiri |
+| `/api/users` & `/api/users/[id]` | `POST`, `PATCH`, `DELETE` | Manajemen akun pengguna (khusus `administrator`) |
+| `/api/assets` & `/api/assets/[id]` | `GET`, `POST`, `PATCH`, `DELETE` | CRUD data aset laboratorium |
+| `/api/categories` & `/api/locations` | `GET`, `POST`, `PATCH`, `DELETE` | CRUD referensi kategori dan lokasi |
+| `/api/loans` & `/api/loans/[id]/transition` | `GET`, `POST` | Pengajuan peminjaman & transisi status (`approve`, `reject`, `handover`, `cancel`) |
+| `/api/returns` | `POST` | Mencatat pengembalian per item & memperbarui kondisi aset |
+| `/api/maintenance` & `/api/maintenance/[id]` | `GET`, `POST`, `PATCH`, `DELETE` | Manajemen jadwal pemeliharaan |
+| `/api/damage-reports` & `/api/damage-reports/[id]` | `GET`, `POST`, `PATCH` | Pelaporan dan penanganan kerusakan aset |
+| `/api/notifications` | `GET`, `PATCH` | Mengambil dan menandai notifikasi telah dibaca |
 
 ---
 
-## Daftar Akun Demo
+## 🚀 Panduan Instalasi Lokal
 
-Data contoh hasil `node db/seed.mjs` menyediakan akun berikut untuk mencoba setiap peran:
+### Prasyarat
+- **Node.js** (v18+)
+- **PostgreSQL** (lokal atau cloud seperti Neon / Supabase)
 
-| Peran | Nama | Email | Kata Sandi |
-| :--- | :--- | :--- | :--- |
-| **Administrator** | Rina Pratama | `admin@limms.ac.id` | `admin123` |
-| **Laboran** | Budi Santoso | `laboran@limms.ac.id` | `laboran123` |
-| **Peminjam** | Andi Wijaya | `mahasiswa@limms.ac.id` | `mhs123` |
-| **Peminjam** | Siti Rahma | `siti.rahma@limms.ac.id` | `mhs123` |
+### 1. Kloning Repositori
+```bash
+git clone https://github.com/Rayyan-izdihar/VEXORA.git
+cd VEXORA
+```
+
+### 2. Instalasi Dependensi & Konfigurasi Environment
+```bash
+npm install
+cp .env.example .env.local
+```
+Sesuaikan nilai `DATABASE_URL` dan `AUTH_SECRET` pada file `.env.local`:
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/limms"
+AUTH_SECRET="ganti-dengan-string-acak-yang-panjang-untuk-produksi"
+```
+
+### 3. Inisialisasi Database & Seed Data
+Jalankan skema SQL ke database PostgreSQL Anda, lalu jalankan script seed:
+```bash
+psql -U postgres -d limms -f db/schema.sql
+node db/seed.mjs
+```
+
+### 4. Menjalankan Server Development
+```bash
+npm run dev
+```
+Buka browser di [http://localhost:3000](http://localhost:3000).
+
+---
+
+## 🧪 Testing & Deployment
+
+- **Linting**: Menjalankan pemeriksaan ESLint untuk memastikan kualitas dan konsistensi kode:
+  ```bash
+  npm run lint
+  ```
+- **Production Build & Start**:
+  ```bash
+  npm run build
+  npm run start
+  ```
+
+---
+
+Didesain dan dikembangkan untuk mata kuliah **Rekayasa Perangkat Lunak (RPL)** — Universitas Hasanuddin © 2026.
